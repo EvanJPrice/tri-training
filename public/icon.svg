@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <!-- Swim, bike, run: a wave, a line and a rising stride, on cream. -->
+  <rect width="100" height="100" rx="14" fill="#F6EFE6"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="7">
+    <path d="M24 34c4.3-5 8.7-5 13 0s8.7 5 13 0 8.7-5 13 0 8.7 5 13 0" stroke="#3d6a90"/>
+    <path d="M24 52h52" stroke="#b85a26"/>
+    <path d="M24 72l17-7 17 4 18-9" stroke="#3a2e29"/>
+  </g>
+</svg>
