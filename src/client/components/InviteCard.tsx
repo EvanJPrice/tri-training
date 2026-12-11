@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { DEPLOY_URL, TEMPLATE_REPO } from '../../shared/template.ts';
+import { DEPLOY_URL } from '../../shared/template.ts';
 import { CHECK, Icon, PLUS, SHARE } from './icons.tsx';
 import { SHARE_SHEET } from './ShareCard.tsx';
 
-/** Settings → Plan: send a friend the template (its README sets them up), or start a site of your own for another race. */
+/** Settings → Plan: send a friend /start (what this is, and a button for their own copy), or start a site of your own for another race. */
 export function InviteCard() {
+  const url = `${window.location.origin}/start`;
   const [copied, setCopied] = useState(false);
   const invite = async () => {
     if (SHARE_SHEET) {
-      await navigator.share({ title: 'Your own training plan', text: 'Build your own triathlon training plan:', url: TEMPLATE_REPO }).catch(() => {});
+      await navigator.share({ title: 'Your own training plan', text: 'Build your own triathlon training plan:', url }).catch(() => {});
       return;
     }
-    await navigator.clipboard.writeText(TEMPLATE_REPO);
+    await navigator.clipboard.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

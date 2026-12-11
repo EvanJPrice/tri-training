@@ -33,6 +33,7 @@ writeFileSync(
       version: 3,
       routes: [
         { src: '^/assets/(.*)$', headers: { 'cache-control': 'public, max-age=31536000, immutable' }, continue: true },
+        { src: '^/start/?$', dest: '/start.html' },
         { handle: 'filesystem' },
         { src: '^/api/(.*)$', dest: '/api?__path=$1' },
         { src: '^/(.*)$', dest: '/index.html' },

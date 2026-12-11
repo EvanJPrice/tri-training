@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f1ea" />
+    <meta name="description" content="A full or 70.3 plan built from your race, your experience and your goal, with every workout sent to your Garmin. Free to set up as your own site." />
+    <meta property="og:title" content="Your own triathlon training plan" />
+    <meta property="og:description" content="A full or 70.3 plan built from your race, your experience and your goal, with every workout sent to your Garmin." />
+    <meta property="og:image" content="/start/home.png" />
+    <script>
+      (function () {
+        var pick = null;
+        try { pick = localStorage.getItem('theme'); } catch (e) {}
+        var dark = pick === 'dark' || (pick !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+    <title>Your own triathlon training plan</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/client/start.tsx"></script>
+  </body>
+</html>

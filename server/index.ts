@@ -7,7 +7,7 @@ import { app, describeMode } from './app.ts';
 
 const dist = resolve(process.cwd(), 'dist');
 if (process.env.NODE_ENV === 'production' && existsSync(dist)) {
-  app.use(express.static(dist));
+  app.use(express.static(dist, { extensions: ['html'] })); // /start → start.html
   // `root` keeps the hidden folder in this project's path (.t3) from tripping send's dotfile check.
   app.get(/^(?!\/api).*/, (_req, res) => res.sendFile('index.html', { root: dist }));
 }
