@@ -346,8 +346,20 @@ td.formula { border-radius: 0; border: 0; border-bottom: 1px solid var(--line); 
 .setup-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; text-align: left; margin-bottom: 12px; }
 .setup-grid .wide { grid-column: 1 / -1; }
 .setup-grid input, .setup-card input { width: 100%; min-width: 0; box-sizing: border-box; }
-.setup-grid .segmented { display: flex; }
-.setup-grid .segmented button { flex: 1; padding: 7px 10px; font-size: 13.5px; }
+.setup-card h1 { font-size: 22px; }
+.choices { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.choices button { background: var(--card); color: var(--ink); border: 1px solid var(--line-strong); padding: 12px 10px; font-weight: 600; transition: none; }
+.choices button.on { background: var(--accent-solid); border-color: var(--accent-solid); color: #fff; }
+.choices.stack { grid-template-columns: minmax(0, 1fr); }
+.choices.stack button { text-align: left; padding: 12px 14px; }
+.steps { display: flex; justify-content: center; gap: 6px; }
+.steps span { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); }
+.steps span.done { background: var(--muted); }
+.steps span.on { background: var(--accent); width: 18px; border-radius: 3px; }
+.setup-grid .field-label { font-size: 13px; color: var(--muted); margin-bottom: -6px; }
+.setup-nav { display: flex; gap: 8px; }
+.setup-nav button { flex: 1; }
+.setup-nav button.secondary { flex: 0 0 auto; }
 .label-row { display: flex; justify-content: space-between; gap: 8px; }
 .race-title { flex: none; font-size: 20px; line-height: 1.15; max-width: 11em; }
 .key-row + .key-row { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }

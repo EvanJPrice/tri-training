@@ -147,7 +147,7 @@ export interface ProfileInfo {
   profile: Profile | null;
   connections: { intervals: KeyFrom; anthropic: KeyFrom };
 }
-export type ProfileSetup = Pick<Profile, 'name' | 'race' | 'start' | 'hours' | 'timeZone'>;
+export type ProfileSetup = Pick<Profile, 'name' | 'race' | 'start' | 'hours' | 'timeZone' | 'about'>;
 
 export interface HevyStatus {
   connected: boolean;

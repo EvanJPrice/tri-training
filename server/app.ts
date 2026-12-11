@@ -29,7 +29,7 @@ import { deleteMeal, keepablePhoto, library, mealPhoto, mealsOn, readMeal, saveM
 import { dayBurn, fuelTargets, parseMeal, totals } from '../src/shared/food.ts';
 import { loadChecks, type LoadEntry } from '../src/shared/load.ts';
 import { applyProfile, PLAN_START, PLAN_WEEKS, PROFILE, RACE_DATE, UID_PREFIX, WEEK_ZERO, weekForDate } from '../src/shared/plan.ts';
-import { DISTANCES, profileProblem, withSetup, type Profile } from '../src/shared/profile.ts';
+import { DISTANCES, profileProblem, withSetup, type About, type Profile } from '../src/shared/profile.ts';
 import { SAMPLE } from '../src/shared/profiles/preset.ts';
 import { intervalsKey, loadProfile, loadSecrets, saveProfile, saveSecrets } from './profile.ts';
 import { computePmc } from '../src/shared/pmc.ts';
@@ -1014,12 +1014,17 @@ app.put(
     if (!b.race || typeof b.race !== 'object' || !b.hours || typeof b.hours !== 'object') throw new BadRequest('Send the race and the hours.');
     const race = { name: String(b.race.name ?? '').trim().slice(0, 60), place: String(b.race.place ?? '').trim().slice(0, 60) || undefined, date: String(b.race.date ?? ''), distance: b.race.distance as Profile['race']['distance'] };
     const hours = { start: Number(b.hours.start), peak: Number(b.hours.peak) };
+    const a = b.about && typeof b.about === 'object' ? b.about : undefined;
+    const about: About | undefined = a
+      ? { experience: a.experience, goal: a.goal, ...(a.goal === 'time' ? { targetTime: String(a.targetTime ?? '').trim() } : {}) }
+      : profile?.about;
     const next = withSetup(profile, {
       name: typeof b.name === 'string' && b.name.trim() ? b.name.trim().slice(0, 40) : profile?.name,
       race: { ...race, goal: race.name === profile?.race.name ? profile?.race.goal : undefined },
       start: String(b.start ?? ''),
       hours,
       timeZone: typeof b.timeZone === 'string' ? b.timeZone : (profile?.timeZone ?? DEFAULT_TIME_ZONE),
+      about,
     });
     const problem = profileProblem(next);
     if (problem) throw new BadRequest(problem);

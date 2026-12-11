@@ -11,7 +11,7 @@ You need free accounts on [GitHub](https://github.com/signup), [Vercel](https://
    [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FEvanJPrice%2Ftri-training&project-name=training&repository-name=training&env=DASHBOARD_PASSWORD&envDescription=The+password+you%27ll+sign+in+with&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22upstash%22%2C%22productSlug%22%3A%22upstash-kv%22%2C%22protocol%22%3A%22storage%22%7D%5D)
 
 2. When it's done, open your new site and sign in with that password.
-3. Fill in your race: name, date, Full or 70.3, when to start training, and your weekly hours now and at the peak. Paste your intervals.icu API key (intervals.icu → Settings → Developer Settings).
+3. Answer a few questions: your race (name, date, Full or 70.3), your longest triathlon so far, your goal (finish, finish strong, or a time) and your weekly hours (suggested from your answers). Paste your intervals.icu API key (intervals.icu → Settings → Developer Settings).
 4. Press **Build my plan**. The next three weeks of workouts appear in intervals.icu and on your watch, and the site keeps them up to date.
 
 On your phone, open the site and **Add to Home Screen** to use it like an app.
@@ -25,4 +25,4 @@ On your phone, open the site and **Add to Home Screen** to use it like an app.
 
 ## How the plan works
 
-Joe Friel's periodization: Base, Build, Peak and Race blocks in three-week cycles with a rest week in each, field tests in week 1 and about every two months, and a Big Day rehearsal four weekends out. It needs 10 to 52 weeks to race day.
+Joe Friel's periodization: Base, Build, Peak and Race blocks in three-week cycles with a rest week in each (four-week cycles if you've done a 70.3 or a full), field tests in week 1 and about every two months, and a Big Day rehearsal four weekends out. It needs 10 to 52 weeks to race day.

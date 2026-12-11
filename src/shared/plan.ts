@@ -1,6 +1,6 @@
 // The season, modeled on Joe Friel's iron-distance periodization (The Triathlete's Training Bible):
 //   Prep → Base 1–3 → Build 1–2 → Peak → Race, with a rest week every third week (Friel's advice for
-//   first-timers), weekly hours climbing from where you are now to the plan's biggest week.
+//   first-timers; every fourth after a 70.3 or a full), weekly hours climbing from where you are now to the plan's biggest week.
 //
 // The plan comes from the athlete's profile (profile.ts): a hand-written week table if it has one, otherwise
 // one generated from the race date, the distance and the hours. applyProfile() swaps it in; the exports below
@@ -8,13 +8,13 @@
 // request; the browser applies the one it loads at sign-in.
 
 import { addDays, daysBetween } from './dates.ts';
-import { weeksToRace, type Distance, type Profile, type WeekRow } from './profile.ts';
+import { blockWeeks, weeksToRace, type Distance, type Profile, type WeekRow } from './profile.ts';
 import { SAMPLE } from './profiles/preset.ts';
 import type { Phase, PlanWeek } from './types.ts';
 
 // ---------- generated plans ----------
 
-/** Three-week blocks (two load weeks, one rest), most important first: a short plan keeps the first ones. */
+/** Training blocks (load weeks, then a rest week), most important first: a short plan keeps the first ones. */
 const BLOCK_PRIORITY: Phase[] = ['Build 2', 'Build 1', 'Base 2', 'Base 3', 'Build 2', 'Build 1', 'Base 3', 'Base 1', 'Base 2', 'Base 1'];
 const PHASE_ORDER: Phase[] = ['Prep', 'Base 1', 'Base 2', 'Base 3', 'Build 1', 'Build 2', 'Peak', 'Race'];
 const half = (h: number) => Math.round(h * 2) / 2;
@@ -26,20 +26,26 @@ export interface GeneratedPlan {
 }
 
 /**
- * A plan from the race date and hours: Peak, Peak, Race at the end; before that, three-week blocks back to the
- * start (Build first, then Base, then Prep for anything longer than a full season); a week or two of Prep left
+ * A plan from the race date and hours: Peak, Peak, Race at the end; before that, three- or four-week blocks back
+ * to the start (Build first, then Base, then Prep for anything longer than a full season); a week or two of Prep left
  * over goes first. Load weeks climb evenly from the starting hours to the peak, never more than about 10% a week.
  * Field tests in week 1 and then in a rest week about every two months; a Big Day race rehearsal in the rest
  * week before Peak.
  */
-export function generatePlan(start: string, raceDate: string, hours: { start: number; peak: number }, distance: Distance): GeneratedPlan {
+export function generatePlan(
+  start: string,
+  raceDate: string,
+  hours: { start: number; peak: number },
+  distance: Distance,
+  block: 3 | 4 = 3,
+): GeneratedPlan {
   const n = weeksToRace(start, raceDate);
   const body = Math.max(0, n - 3);
-  const blocks = Array.from({ length: Math.floor(body / 3) }, (_, i) => BLOCK_PRIORITY[i] ?? 'Prep');
+  const blocks = Array.from({ length: Math.floor(body / block) }, (_, i) => BLOCK_PRIORITY[i] ?? 'Prep');
   blocks.sort((a, b) => PHASE_ORDER.indexOf(a) - PHASE_ORDER.indexOf(b));
   const phases: Array<{ phase: Phase; rest?: boolean }> = [
-    ...Array.from({ length: body % 3 }, () => ({ phase: 'Prep' as Phase })),
-    ...blocks.flatMap((phase) => [{ phase }, { phase }, { phase, rest: true }]),
+    ...Array.from({ length: body % block }, () => ({ phase: 'Prep' as Phase })),
+    ...blocks.flatMap((phase) => [...Array.from({ length: block - 1 }, () => ({ phase })), { phase, rest: true }]),
   ];
 
   const loads = phases.filter((p) => !p.rest).length;
@@ -104,7 +110,7 @@ let applied = '';
 export function applyProfile(p: Profile): void {
   const key = JSON.stringify(p);
   if (key === applied) return;
-  const generated = p.weeks ? null : generatePlan(p.start, p.race.date, p.hours, p.race.distance);
+  const generated = p.weeks ? null : generatePlan(p.start, p.race.date, p.hours, p.race.distance, blockWeeks(p.about));
   const rows = p.weeks ?? generated!.rows;
   PROFILE = p;
   PLAN_START = p.start;

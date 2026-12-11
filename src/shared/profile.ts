@@ -12,6 +12,21 @@ export const DISTANCES: Record<Distance, { label: string; legs: string }> = {
   half: { label: '70.3', legs: '1.2 mi swim · 56 mi bike · 13.1 mi run' },
 };
 
+/** Triathlons done before: none, sprint or Olympic, a 70.3, a full. */
+export type Experience = 'new' | 'short' | 'half' | 'full';
+export const EXPERIENCE: Record<Experience, string> = { new: 'None yet', short: 'Sprint or Olympic', half: 'A 70.3', full: 'A full' };
+
+export type Goal = 'finish' | 'strong' | 'time';
+export const GOALS: Record<Goal, string> = { finish: 'Finish', strong: 'Finish strong', time: 'A time' };
+
+/** The setup questions: what you've done and what you're after. */
+export interface About {
+  experience: Experience;
+  goal: Goal;
+  /** With a time goal: "12:30" (hours:minutes). */
+  targetTime?: string;
+}
+
 /** One week of a hand-written plan: phase, endurance hours, and 'rest' for a rest week. */
 export type WeekRow = [phase: Phase, hours: number, kind?: 'rest'];
 
@@ -34,6 +49,8 @@ export interface Profile {
   hours: { start: number; peak: number };
   /** Where you train: dates and workout times use it. */
   timeZone: string;
+  /** Experience and goal, from the setup questions: they suggest the hours, set the rest rhythm and the race-day goal. */
+  about?: About;
 
   // Everything below is optional: the generated plan works without it.
 
@@ -91,6 +108,11 @@ export function profileProblem(p: Profile): string | null {
   if (n < MIN_WEEKS) return `The race is ${Math.max(0, n)} weeks away; the plan needs at least ${MIN_WEEKS}.`;
   if (n > MAX_WEEKS && !p.weeks) return `The race is ${n} weeks away; start the plan within a year of it.`;
   if (p.weeks && p.weeks.length !== n) return `The week table has ${p.weeks.length} weeks; the race is in week ${n}.`;
+  if (p.about) {
+    if (!(p.about.experience in EXPERIENCE)) return 'Pick your experience.';
+    if (!(p.about.goal in GOALS)) return 'Pick a goal.';
+    if (p.about.goal === 'time' && !/^\d{1,2}:[0-5]\d$/.test(p.about.targetTime ?? '')) return 'Write the time goal as hours:minutes, e.g. 12:30.';
+  }
   const { start, peak } = p.hours ?? {};
   if (!(start >= 1 && start <= 30) || !(peak >= 3 && peak <= 30)) return 'Weekly hours are between 1 and 30.';
   if (peak < start) return 'Peak hours are at least where you start.';
@@ -102,6 +124,38 @@ export function profileProblem(p: Profile): string | null {
   return null;
 }
 
+/**
+ * Weekly hours to start from and to peak at, for the distance, experience and goal: a starting point to change.
+ * Full: 13–16 h at the peak, an hour more for a time goal; 70.3: 8–10, likewise.
+ */
+export function suggestedHours(distance: Distance, about: Pick<About, 'experience' | 'goal'>): { start: number; peak: number } {
+  const level = (['new', 'short', 'half', 'full'] as const).indexOf(about.experience);
+  const push = about.goal === 'time' ? 1 : 0;
+  const peak = distance === 'full' ? 13 + level + push : 8 + Math.min(level, 2) + push;
+  return { start: 4 + level, peak };
+}
+
+/**
+ * Weeks per training block, rest week included. Friel: three (two hard, one easy) for a first long-course season;
+ * after a 70.3 or a full, four (three hard, one easy).
+ */
+export const blockWeeks = (about?: About): 3 | 4 => (about && (about.experience === 'half' || about.experience === 'full') ? 4 : 3);
+
+/** The race-day goal for the race's notes: written by hand, or from the setup answers. */
+export function goalNote(p: Profile): string | undefined {
+  if (p.race.goal) return p.race.goal;
+  switch (p.about?.goal) {
+    case 'finish':
+      return 'Goal: finish feeling good. Hold back on the bike; walk the aid stations if you need to.';
+    case 'strong':
+      return 'Goal: finish strong. Steady and patient on the bike, so the run is your best leg.';
+    case 'time':
+      return `Goal: ${p.about.targetTime}. Pace by effort and heart rate, not the clock, until the last third of the run.`;
+    default:
+      return undefined;
+  }
+}
+
 /** A short, stable id for a race, for its workouts on intervals.icu: "ironmanarizona27-". */
 export function racePrefix(race: Profile['race']): string {
   const slug = race.name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16) || 'race';
@@ -109,7 +163,7 @@ export function racePrefix(race: Profile['race']): string {
 }
 
 /** The pieces of a profile that a person sets up; the rest is carried over from what was there. */
-export function withSetup(prev: Profile | null, next: Pick<Profile, 'name' | 'race' | 'start' | 'hours' | 'timeZone'>): Profile {
+export function withSetup(prev: Profile | null, next: Pick<Profile, 'name' | 'race' | 'start' | 'hours' | 'timeZone' | 'about'>): Profile {
   const sameRace = prev && prev.race.date === next.race.date && prev.race.distance === next.race.distance && prev.start === next.start;
   const samePlan = sameRace && prev.hours.start === next.hours.start && prev.hours.peak === next.hours.peak;
   if (prev && samePlan) return { ...prev, ...next, race: { ...prev.race, ...next.race } };
@@ -120,6 +174,7 @@ export function withSetup(prev: Profile | null, next: Pick<Profile, 'name' | 'ra
     start: next.start,
     hours: next.hours,
     timeZone: next.timeZone,
+    ...(next.about ? { about: next.about } : {}),
     uidPrefix: sameRace ? prev.uidPrefix : racePrefix(next.race),
     ...(prev?.extras ? { extras: prev.extras } : {}),
   };

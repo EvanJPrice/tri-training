@@ -13,7 +13,7 @@
 
 import { addDays, daysBetween } from './dates.ts';
 import { getWeek, PROFILE, RACE_DATE, RACE_DISTANCE, UID_PREFIX, weekForDate } from './plan.ts';
-import { DISTANCES, type Distance } from './profile.ts';
+import { DISTANCES, goalNote, type Distance } from './profile.ts';
 import type { Block, Phase, PlanEdits, PlanWeek, PlannedRace, PlannedSession, Sport, Step, Thresholds } from './types.ts';
 import { buildStrength, strengthDays, type StrengthSessionKind } from './strength.ts';
 import { plannedTss } from './tss.ts';
@@ -1073,7 +1073,7 @@ export const raceDistance = (priority: 'A' | 'B'): Distance => (priority === 'A'
 
 /** The race's distances, and the goal if the profile has one. */
 export function raceDescription(): string {
-  return [`${DISTANCES[RACE_DISTANCE].legs}.`, PROFILE.race.goal].filter(Boolean).join(' ');
+  return [`${DISTANCES[RACE_DISTANCE].legs}.`, goalNote(PROFILE)].filter(Boolean).join(' ');
 }
 
 // ---------- race-day load (for the fitness projection) ----------
