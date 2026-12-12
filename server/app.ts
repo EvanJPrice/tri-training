@@ -947,6 +947,14 @@ app.get(
     return { profile: plan, showTimes: s.showTimes, showDone: s.showDone !== false, today: t, raceDate: RACE_DATE, planStart: PLAN_START, daysToRace: daysBetween(t, RACE_DATE), currentWeek: weekForDate(t), weeks: PLAN_WEEKS };
   }),
 );
+/** The season overview: planned weeks, and (unless it's outline only) the hours done. */
+app.get(
+  '/api/shared/:token/season',
+  shared(async (s) => {
+    const rows = await seasonRows();
+    return s.showDone === false ? rows.map((r) => ({ ...r, swim: 0, bike: 0, run: 0, other: 0, completedHours: 0, completedTss: 0 })) : rows;
+  }),
+);
 app.get(
   '/api/shared/:token/week/:week',
   shared(async (s, req) => {
@@ -1229,24 +1237,29 @@ app.get('/api/calendar/month/:ym', route(async (req, res) => res.json(await mont
 app.get('/api/calendar/:week', route(async (req, res) => res.json(await weekView(Number(req.params.week)))));
 
 /** The season (Annual Training Plan): planned and completed hours and TSS for every week. */
+/** Every week of the season: planned hours and load by sport, and what was done. */
+async function seasonRows() {
+  const t = today();
+  const th = await thresholds();
+  const plan = await currentPlan(th);
+  const planned = new Map(
+    PLAN_WEEKS.map((w) => {
+      const end = addDays(w.start, 6);
+      const list = plan.sessions.filter((s) => inRange(s, w.start, end));
+      const tss = list.reduce((a, x) => a + (x.tss ?? 0), 0) + plan.races.filter((r) => inRange(r, w.start, end)).reduce((a, r) => a + estimatedRaceTss(raceDistance(r.priority), th), 0);
+      const by = (sport: string) => enduranceHours(list.filter((s) => s.sport === sport));
+      return [w.week, { hours: enduranceHours(list), tss, swim: by('Swim'), bike: by('Ride'), run: by('Run') }] as const;
+    }),
+  );
+  const newest = t < RACE_DATE ? t : RACE_DATE;
+  const acts = newest >= PLAN_START ? await activities(PLAN_START, newest, th) : [];
+  return seasonWeeks(acts, planned);
+}
+
 app.get(
   '/api/season',
   route(async (_req, res) => {
-    const t = today();
-    const th = await thresholds();
-    const plan = await currentPlan(th);
-    const planned = new Map(
-      PLAN_WEEKS.map((w) => {
-        const end = addDays(w.start, 6);
-        const list = plan.sessions.filter((s) => inRange(s, w.start, end));
-        const tss = list.reduce((a, x) => a + (x.tss ?? 0), 0) + plan.races.filter((r) => inRange(r, w.start, end)).reduce((a, r) => a + estimatedRaceTss(raceDistance(r.priority), th), 0);
-        const by = (sport: string) => enduranceHours(list.filter((s) => s.sport === sport));
-        return [w.week, { hours: enduranceHours(list), tss, swim: by('Swim'), bike: by('Ride'), run: by('Run') }] as const;
-      }),
-    );
-    const newest = t < RACE_DATE ? t : RACE_DATE;
-    const acts = newest >= PLAN_START ? await activities(PLAN_START, newest, th) : [];
-    res.json(seasonWeeks(acts, planned));
+    res.json(await seasonRows());
   }),
 );
 

@@ -29,8 +29,110 @@ function blocksOf(rows: SeasonWeek[]): Block[] {
 const family = (phase: string) => (phase === 'Transition' ? 'transition' : phase.split(' ')[0]!.toLowerCase());
 const SHORT: Record<string, string> = { Prep: 'P', 'Base 1': 'B1', 'Base 2': 'B2', 'Base 3': 'B3', 'Build 1': 'Bu1', 'Build 2': 'Bu2', Peak: 'Pk', Race: 'R', Transition: 'T' };
 
+/** What each phase is for, in a line, for someone seeing the plan for the first time. */
+const PHASE_ABOUT: Record<string, string> = {
+  prep: 'Easing in and building the routine',
+  base: 'Long, easy hours to build endurance',
+  build: 'Race-pace work on top of the long days',
+  peak: 'The biggest, most race-like weeks',
+  race: 'Taper: less volume, staying sharp',
+  transition: 'Recovery after the race',
+};
+
 const weeksAway = (n: number) => (n <= 0 ? 'this week' : n === 1 ? 'next week' : `in ${n} weeks`);
 const openWeek = (week: number) => { window.location.hash = `#calendar:week-${week}`; };
+
+/** The next thing worth knowing about: a rest week, field tests, an event or race day. */
+function comingUp(rows: SeasonWeek[], currentWeek: number, raceDate: string) {
+  const race = rows.at(-1)!;
+  const ahead = rows.filter((r) => r.week > currentWeek);
+  const nextRest = ahead.find((r) => r.kind === 'easy');
+  const nextTests = ahead.find((r) => r.event === 'Field tests');
+  const events = ahead.filter((r) => r.event && r.event !== 'Field tests' && r.week !== race.week).slice(0, 2);
+  return [
+    nextRest && { week: nextRest.week, what: 'Rest week', note: `about ${Math.round(nextRest.plannedHours)} h` },
+    nextTests && { week: nextTests.week, what: 'Field tests', note: '' },
+    ...events.map((r) => ({ week: r.week, what: r.event!, note: r.phase })),
+    { week: race.week, what: race.event ?? 'Race day', note: 'Race day', date: raceDate },
+  ]
+    .filter((x): x is { week: number; what: string; note: string; date?: string } => Boolean(x))
+    .sort((x, y) => x.week - y.week);
+}
+
+/** The season as coloured blocks, one per phase, with a marker on this week. */
+function PhaseStrip({ rows, currentWeek, raceDate, selected, onPick }: { rows: SeasonWeek[]; currentWeek: number; raceDate: string; selected?: Block; onPick: (b: Block) => void }) {
+  const narrow = useNarrow();
+  const total = rows.length;
+  // As much of the name as fits: full, short ("B2"), or on a phone nothing for a two-week block (tap it to see).
+  const label = (x: Block) => {
+    const weeks = x.to - x.from + 1;
+    if (weeks >= (x.phase.length <= 4 ? 4 : narrow ? 7 : 3)) return x.phase;
+    const short = SHORT[x.phase] ?? x.phase;
+    return narrow && weeks <= 2 && short.length > 1 ? '' : short;
+  };
+  return (
+    <>
+      <div className="phase-strip" role="tablist" aria-label="Season phases">
+        {blocksOf(rows).map((x) => {
+          const on = selected?.from === x.from;
+          return (
+            <button
+              key={x.from}
+              role="tab"
+              aria-selected={on}
+              className={`phase-block ph-${family(x.phase)}${on ? ' on' : ''}`}
+              style={{ flexGrow: x.to - x.from + 1 }}
+              onClick={() => onPick(x)}
+              title={`${x.phase} · weeks ${x.from}–${x.to}`}
+            >
+              <span className="phase-label">{label(x)}</span>
+            </button>
+          );
+        })}
+        {currentWeek > 0 && <i className="phase-now" style={{ left: `${((currentWeek - 0.5) / total) * 100}%` }} aria-hidden />}
+      </div>
+      <div className="phase-axis" aria-hidden>
+        <span>{formatShortDate(rows[0]!.start)}</span>
+        <span>Race · {formatShortDate(raceDate)}</span>
+      </div>
+    </>
+  );
+}
+
+/** The season at a glance, for the shared page: where they are, the phases, the season's hours and what's next. Tapping opens that week. */
+export function SeasonGlance({ rows, currentWeek, raceDate, daysToRace, showDone, weekHash }: { rows: SeasonWeek[]; currentWeek: number; raceDate: string; daysToRace: number; showDone: boolean; weekHash: (week: number) => string }) {
+  const go = (week: number) => { window.location.hash = weekHash(week); };
+  const now = rows.find((r) => r.week === currentWeek);
+  const sum = (f: (r: SeasonWeek) => number) => rows.reduce((a, r) => a + f(r), 0);
+  // Swim, bike and run only, like the planned hours (strength is in the calendar's week totals instead).
+  const done = (r: SeasonWeek) => r.swim + r.bike + r.run;
+  const next = comingUp(rows, currentWeek, raceDate)[0];
+  const about = now ? (now.kind === 'easy' ? 'Rest week: lighter, to absorb the training' : PHASE_ABOUT[family(now.phase)]) : 'Training hasn’t started yet';
+  return (
+    <section className="card glance">
+      <div className="glance-head">
+        <div>
+          <h2>{now ? <>Week {now.week} <span className="muted">of {rows.length} · {now.phase}</span></> : `Starts ${formatShortDate(rows[0]!.start)}`}</h2>
+          <p className="muted">{about}</p>
+        </div>
+        {daysToRace > 0 && <div className="glance-count"><b>{daysToRace}</b><span>days to go</span></div>}
+      </div>
+      <PhaseStrip rows={rows} currentWeek={currentWeek} raceDate={raceDate} onPick={(b) => go(currentWeek >= b.from && currentWeek <= b.to ? currentWeek : b.from)} />
+      <dl className="stat-row glance-stats">
+        <div>
+          <dt>{showDone ? 'Season' : 'Whole plan'}</dt>
+          <dd>{showDone ? <>{Math.round(sum(done))} <span className="of">/ {Math.round(sum((r) => r.plannedHours))} h</span></> : `${Math.round(sum((r) => r.plannedHours))} h`}</dd>
+        </div>
+        {next && (
+          <div className="glance-next" role="button" tabIndex={0} onClick={() => go(next.week)} onKeyDown={(e) => { if (e.key === 'Enter') go(next.week); }}>
+            <dt>{next.date ? 'Race' : `Next: ${next.what === 'Rest week' || next.what === 'Field tests' ? next.what.toLowerCase() : next.what}`}</dt>
+            <dd>{weeksAway(next.week - currentWeek)}</dd>
+          </div>
+        )}
+      </dl>
+    </section>
+  );
+}
 
 /** Annual Training Plan: where you are in the season, what's next, weekly volume, and every week in a table. */
 export function SeasonView({ currentWeek, raceDate, refreshKey }: { currentWeek: number; raceDate: string; refreshKey: string }) {
@@ -50,37 +152,15 @@ export function SeasonView({ currentWeek, raceDate, refreshKey }: { currentWeek:
 }
 
 function WhereYouAre({ rows, currentWeek, raceDate }: { rows: SeasonWeek[]; currentWeek: number; raceDate: string }) {
-  const narrow = useNarrow();
   const blocks = blocksOf(rows);
   const total = rows.length;
-  // As much of the name as fits: full, short ("B2"), or on a phone nothing for a two-week block (tap it to see).
-  const label = (x: Block) => {
-    const weeks = x.to - x.from + 1;
-    if (weeks >= (x.phase.length <= 4 ? 4 : narrow ? 7 : 3)) return x.phase;
-    const short = SHORT[x.phase] ?? x.phase;
-    return narrow && weeks <= 2 && short.length > 1 ? '' : short;
-  };
   const nowBlock = blocks.find((b) => currentWeek >= b.from && currentWeek <= b.to) ?? blocks[0]!;
   const [picked, setPicked] = useState<Block>(nowBlock);
   const b = blocks.find((x) => x.from === picked.from) ?? nowBlock;
   const isNow = b === nowBlock && currentWeek > 0;
   const planned = (list: SeasonWeek[]) => list.reduce((a, r) => a + r.plannedHours, 0);
   const done = (list: SeasonWeek[]) => list.reduce((a, r) => a + r.completedHours, 0);
-  const race = rows.at(-1)!;
-
-  // What's coming: the next rest week, field tests, each event, and race day.
-  const ahead = rows.filter((r) => r.week > currentWeek);
-  const nextRest = ahead.find((r) => r.kind === 'easy');
-  const nextTests = ahead.find((r) => r.event === 'Field tests');
-  const events = ahead.filter((r) => r.event && r.event !== 'Field tests' && r.week !== race.week).slice(0, 2);
-  const upcoming = [
-    nextRest && { week: nextRest.week, what: 'Rest week', note: `about ${Math.round(nextRest.plannedHours)} h` },
-    nextTests && { week: nextTests.week, what: 'Field tests', note: '' },
-    ...events.map((r) => ({ week: r.week, what: r.event!, note: r.phase })),
-    { week: race.week, what: race.event ?? 'Race day', note: 'Race day', date: raceDate },
-  ]
-    .filter((x): x is { week: number; what: string; note: string; date?: string } => Boolean(x))
-    .sort((x, y) => x.week - y.week);
+  const upcoming = comingUp(rows, currentWeek, raceDate);
 
   return (
     <section className="card season-now">
@@ -91,26 +171,7 @@ function WhereYouAre({ rows, currentWeek, raceDate }: { rows: SeasonWeek[]; curr
         <span className="muted">{Math.max(0, total - Math.max(currentWeek, 0))} weeks to race day</span>
       </div>
 
-      <div className="phase-strip" role="tablist" aria-label="Season phases">
-        {blocks.map((x) => (
-          <button
-            key={x.from}
-            role="tab"
-            aria-selected={x === b}
-            className={`phase-block ph-${family(x.phase)}${x === b ? ' on' : ''}`}
-            style={{ flexGrow: x.to - x.from + 1 }}
-            onClick={() => setPicked(x)}
-            title={`${x.phase} · weeks ${x.from}–${x.to}`}
-          >
-            <span className="phase-label">{label(x)}</span>
-          </button>
-        ))}
-        {currentWeek > 0 && <i className="phase-now" style={{ left: `${((currentWeek - 0.5) / total) * 100}%` }} aria-hidden />}
-      </div>
-      <div className="phase-axis" aria-hidden>
-        <span>{formatShortDate(rows[0]!.start)}</span>
-        <span>Race · {formatShortDate(raceDate)}</span>
-      </div>
+      <PhaseStrip rows={rows} currentWeek={currentWeek} raceDate={raceDate} selected={b} onPick={setPicked} />
 
       <div className="phase-detail">
         <h3>

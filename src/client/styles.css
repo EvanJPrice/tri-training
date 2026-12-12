@@ -778,6 +778,15 @@ button.slot.noted.fits { font-weight: 600; }
 .phase-detail h3 .muted { font-weight: 500; font-size: 13px; }
 .phase-detail p { margin: 0 0 6px; font-size: 14px; }
 .phase-detail .stat-row { margin-bottom: 0; }
+.glance-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.glance-head h2 { margin-bottom: 2px; }
+.glance-head p { margin: 0; font-size: 14px; }
+.glance-count { display: grid; justify-items: end; line-height: 1.1; }
+.glance-count b { font-size: 28px; font-variant-numeric: tabular-nums; }
+.glance-count span { font-size: 12px; color: var(--muted); }
+.glance-stats { margin-bottom: 0; }
+.glance-next { cursor: pointer; }
+.glance-next:hover dd { color: var(--accent); }
 .pill.now { background: var(--accent-solid); margin: 0; font-size: 11px; padding: 2px 8px; }
 .upcoming { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
 .upcoming button { width: 100%; display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'what when' 'note when'; gap: 0 12px; text-align: left; background: var(--card); color: var(--ink); border: 1px solid var(--line); padding: 10px 12px; min-height: 52px; }

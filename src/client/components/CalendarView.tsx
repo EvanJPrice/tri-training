@@ -146,13 +146,14 @@ export function CalendarView({
   }, [load, refreshKey]);
 
   // On a phone the week is one long column: open it at today rather than Monday (once, when the tab opens).
+  // Not on a shared link, where the season overview sits above the calendar and is what to see first.
   const narrow = useNarrow();
   const scrolled = useRef(false);
   useEffect(() => {
-    if (!narrow || scrolled.current || !week || !week.days.some((d) => d.date === status.today)) return;
+    if (!narrow || readOnly || scrolled.current || !week || !week.days.some((d) => d.date === status.today)) return;
     scrolled.current = true;
     if (week.days[0]?.date !== status.today) document.querySelector('.cal-day.today')?.scrollIntoView({ block: 'start' });
-  }, [narrow, week, status.today]);
+  }, [narrow, readOnly, week, status.today]);
 
   const days: CalendarDay[] = week?.days ?? month?.rows.flatMap((r) => r.days) ?? [];
   const shown = (date: string) => days.some((d) => d.date === date);

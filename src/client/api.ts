@@ -231,6 +231,7 @@ export const api = {
       status: () => call<SharedStatus>('GET', base),
       week: (n: number) => call<CalendarWeek>('GET', `${base}/week/${n}`),
       month: (ym: string) => call<CalendarMonth>('GET', `${base}/month/${ym}`),
+      season: () => call<SeasonWeek[]>('GET', `${base}/season`),
     };
   },
   season: () => call<SeasonWeek[]>('GET', '/api/season'),

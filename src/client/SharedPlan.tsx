@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import { applyProfile, RACE_NAME, TOTAL_WEEKS } from '../shared/plan.ts';
+import { applyProfile, RACE_NAME } from '../shared/plan.ts';
 import { formatShortDate } from '../shared/dates.ts';
-import { api, type SharedStatus } from './api.ts';
+import { api, type SeasonWeek, type SharedStatus } from './api.ts';
 import { CalendarView, type CalendarSource } from './components/CalendarView.tsx';
+import { SeasonGlance } from './components/SeasonView.tsx';
 
-/** The read-only page behind a share link (/share/<token>): the calendar, by week or month, and nothing else. */
+/** The read-only page behind a share link (/share/<token>): the season at a glance, then the calendar by week or month. */
 export function SharedPlan({ token }: { token: string }) {
   const shared = useMemo(() => api.shared(token), [token]);
   const source: CalendarSource = useMemo(() => ({ week: shared.week, month: shared.month }), [shared]);
   const [status, setStatus] = useState<SharedStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [season, setSeason] = useState<SeasonWeek[] | null>(null);
 
   useEffect(() => {
     shared
@@ -19,6 +21,7 @@ export function SharedPlan({ token }: { token: string }) {
         setStatus(s);
       })
       .catch((e) => setError((e as Error).message));
+    shared.season().then(setSeason).catch(() => setSeason(null));
   }, [shared]);
 
   const title = 'Training plan';
@@ -26,7 +29,6 @@ export function SharedPlan({ token }: { token: string }) {
     if (status) document.title = `${title} · ${RACE_NAME} ${status.raceDate.slice(0, 4)}`;
   }, [status]);
 
-  const week = status?.currentWeek;
   return (
     <div className="page">
       <header className="header">
@@ -38,8 +40,6 @@ export function SharedPlan({ token }: { token: string }) {
               {status ? (
                 <>
                   {RACE_NAME} · {formatShortDate(status.raceDate)}, {status.raceDate.slice(0, 4)}
-                  {status.daysToRace > 0 ? ` · ${status.daysToRace} days to go` : ''}
-                  {week ? ` · week ${week.week} of ${TOTAL_WEEKS}, ${week.phase}${week.kind === 'easy' ? ' (rest week)' : ''}` : status.today < status.planStart ? ` · training starts ${formatShortDate(status.planStart)}` : ''}
                 </>
               ) : error ? '' : 'Loading…'}
             </p>
@@ -48,6 +48,7 @@ export function SharedPlan({ token }: { token: string }) {
         <span className="pill muted-pill">Read-only</span>
       </header>
       {error && <div className="card"><p>{error}</p></div>}
+      {status && season?.length ? <SeasonGlance rows={season} currentWeek={status.currentWeek?.week ?? 0} raceDate={status.raceDate} daysToRace={status.daysToRace} showDone={status.showDone} weekHash={(n) => `#week-${n}`} /> : null}
       {status && <CalendarView status={status} source={source} readOnly outline={!status.showDone} hashPrefix="#" />}
     </div>
   );
